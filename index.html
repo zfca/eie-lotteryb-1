@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>电子信息工程学院 · 迎新晚会扫码发弹幕</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #060a17;
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 18% 18%, rgba(34, 211, 238, 0.12) 0%, transparent 42%),
+        radial-gradient(circle at 82% 20%, rgba(139, 92, 246, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(251, 191, 36, 0.07) 0%, transparent 40%);
+    }
+
+    .glass {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .tab-active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.28), rgba(124, 58, 237, 0.3));
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #ffffff;
+    }
+
+    /* Danmaku Stage */
+    #danmakuStage {
+      position: relative;
+      width: 100%;
+      height: 500px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(30, 41, 82, 0.55) 0%, rgba(5, 8, 22, 0.92) 78%),
+        linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    .stage-fullscreen #danmakuStage {
+      height: calc(100vh - 150px);
+      min-height: 460px;
+    }
+
+    .danmaku-item {
+      position: absolute;
+      left: 100%;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 16px 6px 8px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      will-change: transform;
+      cursor: pointer;
+      transition: opacity 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      user-select: none;
+    }
+
+    .danmaku-item:hover {
+      z-index: 30;
+      border-color: rgba(56, 189, 248, 0.8);
+    }
+
+    .danmaku-sender-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 9999px;
+      background: rgba(34, 211, 238, 0.2);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: #67e8f9;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+
+    .danmaku-text {
+      font-weight: 700;
+      line-height: 1.25;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Highlighted when searching a sender's name */
+    .danmaku-match {
+      z-index: 35 !important;
+      opacity: 1 !important;
+      background: rgba(30, 27, 75, 0.92);
+      border: 2px solid #fbbf24 !important;
+      box-shadow: 0 0 26px rgba(251, 191, 36, 0.65) !important;
+    }
+
+    .danmaku-match .danmaku-sender-badge {
+      background: #fbbf24;
+      border-color: #fef08a;
+      color: #1e1b4b;
+    }
+
+    .danmaku-dim {
+      opacity: 0.18;
+    }
+
+    .color-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .color-dot:hover {
+      transform: scale(1.1);
+    }
+    .color-dot-active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.8);
+      transform: scale(1.12);
+    }
+
+    .size-btn-active {
+      background: rgba(6, 182, 212, 0.25);
+      border-color: #22d3ee;
+      color: #ffffff;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#060a17]/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-violet-600 flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20">
+          <i data-lucide="message-square-heart" class="w-4 h-4 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm sm:text-base text-white truncate">电子信息工程学院 · 迎新晚会弹幕墙</div>
+        </div>
+      </div>
+
+      <!-- Simple 2-Tab Switcher -->
+      <nav id="mainNav" class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70">
+        <button data-tab="screen" class="nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-transparent text-slate-300 hover:text-white transition flex items-center gap-1.5">
+          <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+          <span>晚会大屏</span>
+        </button>
+        <button data-tab="send" class="nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-transparent text-slate-300 hover:text-white transition flex items-center gap-1.5">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span>手机发弹幕</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="appMain" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ==================== VIEW 1: BIG SCREEN (大屏展示与快速找人) ==================== -->
+    <section id="view-screen" class="space-y-4">
+      <!-- Top Action & Fast Name Finder Bar -->
+      <div class="glass rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <!-- Fast Name Finder -->
+        <div class="flex items-center gap-2 flex-1 min-w-[230px] max-w-md">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-amber-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="screenSearchInput" type="text" placeholder="快速找人：输入发弹幕人名字，大屏立即高亮..."
+              class="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-950/85 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 transition" />
+            <button id="clearSearchBtn" title="清除搜索" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <span id="searchMatchBadge" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-semibold shrink-0"></span>
+        </div>
+
+        <!-- Simple Screen Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="openQrModalBtn" class="px-3 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 hover:bg-cyan-500/30 text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+            <span>扫码二维码</span>
+          </button>
+          <button id="toggleSidebarBtn" class="px-3 py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-200 hover:text-white text-xs font-medium transition flex items-center gap-1.5">
+            <i data-lucide="users" class="w-4 h-4 text-cyan-300"></i>
+            <span id="toggleSidebarText">隐藏名单栏</span>
+          </button>
+          <button id="togglePauseBtn" class="px-3 py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-200 hover:text-white text-xs font-medium transition flex items-center gap-1.5">
+            <i id="pauseIcon" data-lucide="pause" class="w-4 h-4"></i>
+            <span id="pauseText">暂停</span>
+          </button>
+          <button id="toggleDemoBtn" class="px-3 py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-200 hover:text-white text-xs font-medium transition flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+            <span id="demoText">演示弹幕：开</span>
+          </button>
+          <button id="clearStageBtn" class="px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 hover:bg-rose-500/25 text-xs font-medium transition flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>清屏</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Stage + Live Sender Directory -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Danmaku Flying Stage -->
+        <div id="stageCol" class="lg:col-span-8 glass rounded-3xl overflow-hidden relative flex flex-col">
+          <div id="danmakuStage">
+            <!-- Subtle Stage Center Watermark -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none opacity-25 px-4 text-center">
+              <div class="text-2xl sm:text-4xl font-extrabold tracking-wide text-white">电子信息工程学院 · 迎新晚会</div>
+              <div class="text-xs sm:text-sm text-cyan-300 mt-1.5">微信扫右下角二维码，发弹幕上大屏</div>
+            </div>
+
+            <!-- Spotlight Card (when clicking a sender/message to feature on stage) -->
+            <div id="spotlightCard" class="hidden absolute inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+              <div class="glass border-2 border-amber-400/80 rounded-3xl max-w-lg w-full p-6 text-center space-y-3 shadow-2xl shadow-amber-500/20">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold">
+                  <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                  <span id="spotlightSender">张三 · 电信2601</span>
+                </div>
+                <div id="spotlightContent" class="font-extrabold break-words py-2 leading-snug" style="font-size: 32px; color: #ffffff;">弹幕内容</div>
+                <div class="flex items-center justify-center gap-3 pt-1">
+                  <span id="spotlightTime" class="text-xs text-slate-400">18:30:05</span>
+                  <button id="replaySpotlightBtn" class="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-semibold hover:bg-cyan-500/30 transition">再飘一次</button>
+                  <button id="closeSpotlightBtn" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold hover:bg-slate-700 transition">关闭聚焦</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Corner Floating QR Badge -->
+            <button id="cornerQrBtn" title="点击放大二维码" class="absolute bottom-3 right-3 z-30 bg-white/95 hover:bg-white rounded-2xl p-2 shadow-2xl border-2 border-cyan-400/60 flex flex-col items-center transition transform hover:scale-105">
+              <canvas id="cornerQrCanvas" width="84" height="84" class="block rounded-lg"></canvas>
+              <span class="text-[10px] font-bold text-slate-900 mt-1">微信扫码发弹幕</span>
+            </button>
+          </div>
+
+          <!-- Quick Test Send Bar at Bottom of Big Screen -->
+          <div class="p-3 bg-slate-950/90 border-t border-slate-800/80 flex flex-wrap items-center gap-2">
+            <input id="quickName" type="text" maxlength="16" placeholder="名字" value="主持人"
+              class="w-24 sm:w-28 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400" />
+            <input id="quickText" type="text" maxlength="50" placeholder="大屏快捷发一条弹幕测试（回车发送）..."
+              class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400" />
+            <button id="quickSendBtn" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-white text-xs font-bold transition">
+              发弹幕
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Fast Sender Directory & Danmaku History -->
+        <aside id="senderSidebar" class="lg:col-span-4 glass rounded-3xl p-4 flex flex-col h-[556px]">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-sm text-white flex items-center gap-1.5">
+              <i data-lucide="user-search" class="w-4 h-4 text-amber-400"></i>
+              <span>发弹幕人名单（点击可聚焦）</span>
+            </h2>
+            <span id="totalMsgCount" class="text-xs text-cyan-300 font-semibold">0 条</span>
+          </div>
+
+          <!-- Quick Name Chips (Most Recent Active Senders) -->
+          <div class="mb-3">
+            <div class="text-[11px] text-slate-400 mb-1.5">最近发言人（点名字快速筛出他的弹幕）：</div>
+            <div id="senderChips" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto"></div>
+          </div>
+
+          <!-- Danmaku List with Sender Names Clearly Highlighted -->
+          <div id="screenHistoryList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: MOBILE SENDER (手机微信扫码发弹幕页) ==================== -->
+    <section id="view-send" class="hidden max-w-md mx-auto space-y-4 pb-8">
+      <div class="text-center space-y-1 pt-1">
+        <h1 class="text-xl sm:text-2xl font-extrabold text-white">发弹幕上大屏</h1>
+        <p class="text-xs text-cyan-300">电子信息工程学院 · 迎新晚会现场互动</p>
+      </div>
+
+      <div class="glass rounded-3xl p-5 space-y-5">
+        <!-- 1. Sender Name -->
+        <div>
+          <label for="mobileName" class="block text-sm font-semibold text-white mb-1.5">
+            1. 你的名字 <span class="text-xs font-normal text-amber-300">（会显示在大屏上，方便大家认出你）</span>
+          </label>
+          <input id="mobileName" type="text" maxlength="16" placeholder="例如：张三 · 电信2601"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/85 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <!-- 2. Message Content -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="mobileText" class="text-sm font-semibold text-white">2. 弹幕内容</label>
+            <span id="charCount" class="text-xs text-slate-400">0 / 40</span>
+          </div>
+          <textarea id="mobileText" rows="2" maxlength="40" placeholder="写下你的祝福、吐槽或表白..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/85 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 resize-none"></textarea>
+
+          <!-- One-tap Quick Phrases -->
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" data-phrase="电子信息工程学院冲冲冲！🔥" class="quick-phrase px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-200 transition">学院冲冲冲🔥</button>
+            <button type="button" data-phrase="学长学姐表演太燃了！✨" class="quick-phrase px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-200 transition">表演太燃了✨</button>
+            <button type="button" data-phrase="2026级新生前来报到！🎉" class="quick-phrase px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-200 transition">新生报到🎉</button>
+            <button type="button" data-phrase="今晚气氛拉满，满分！👏" class="quick-phrase px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-200 transition">气氛拉满👏</button>
+          </div>
+        </div>
+
+        <!-- 3. Font Size Picker -->
+        <div>
+          <label class="block text-sm font-semibold text-white mb-2">3. 字体大小</label>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-size="20" class="size-btn py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-300 transition">小号</button>
+            <button type="button" data-size="28" class="size-btn size-btn-active py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-300 transition">中号</button>
+            <button type="button" data-size="38" class="size-btn py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-300 transition">大号</button>
+            <button type="button" data-size="48" class="size-btn py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-300 transition">超大</button>
+          </div>
+        </div>
+
+        <!-- 4. Font Color Picker -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-sm font-semibold text-white">4. 字体颜色</label>
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+              <span>自定义</span>
+              <input id="customColorInput" type="color" value="#22d3ee" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0 p-0" />
+            </label>
+          </div>
+          <div id="colorPalette" class="flex flex-wrap items-center gap-2.5">
+            <button type="button" data-color="#ffffff" class="color-dot color-dot-active" style="background:#ffffff;" title="纯白"></button>
+            <button type="button" data-color="#fbbf24" class="color-dot" style="background:#fbbf24;" title="晚会金"></button>
+            <button type="button" data-color="#22d3ee" class="color-dot" style="background:#22d3ee;" title="科技青"></button>
+            <button type="button" data-color="#f472b6" class="color-dot" style="background:#f472b6;" title="霓虹粉"></button>
+            <button type="button" data-color="#4ade80" class="color-dot" style="background:#4ade80;" title="活力绿"></button>
+            <button type="button" data-color="#fb923c" class="color-dot" style="background:#fb923c;" title="烈焰橙"></button>
+            <button type="button" data-color="#c084fc" class="color-dot" style="background:#c084fc;" title="极光紫"></button>
+            <button type="button" data-color="#f87171" class="color-dot" style="background:#f87171;" title="中国红"></button>
+          </div>
+        </div>
+
+        <!-- Live Preview -->
+        <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3.5 overflow-hidden">
+          <div class="text-[11px] text-slate-400 mb-2">大屏效果预览：</div>
+          <div class="flex items-center gap-2 overflow-x-auto py-1">
+            <span id="previewBadge" class="danmaku-sender-badge">你的名字</span>
+            <span id="previewText" class="danmaku-text whitespace-nowrap" style="font-size: 28px; color: #ffffff;">迎新晚会冲冲冲！</span>
+          </div>
+        </div>
+
+        <!-- Send Button -->
+        <button id="mobileSendBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-blue-500 to-violet-600 hover:brightness-110 active:scale-[0.98] text-white font-extrabold text-base shadow-lg shadow-cyan-500/25 transition flex items-center justify-center gap-2">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>发送弹幕上大屏</span>
+        </button>
+      </div>
+
+      <!-- My Sent History on Mobile -->
+      <div class="glass rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-300">我刚刚发送的弹幕</span>
+          <button id="goScreenFromMobileBtn" class="text-xs text-cyan-300 hover:text-cyan-200">切回大屏查看 →</button>
+        </div>
+        <div id="mobileSentList" class="space-y-1.5 text-xs text-slate-400">
+          <div class="text-center py-2 text-slate-500">还没有发送弹幕哦</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== QR CODE MODAL ==================== -->
+  <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="glass rounded-3xl max-w-md w-full p-6 text-center space-y-4 border border-cyan-500/30">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-white">微信扫码发弹幕</h3>
+        <button id="closeQrModalBtn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 bg-white rounded-3xl inline-block shadow-2xl">
+        <canvas id="modalQrCanvas" width="220" height="220" class="block rounded-xl"></canvas>
+      </div>
+
+      <p class="text-xs text-cyan-200">打开微信「扫一扫」，直接进入简洁发弹幕页面</p>
+
+      <div class="text-left space-y-2 bg-slate-950/80 border border-slate-800 rounded-2xl p-3">
+        <label for="deployUrlInput" class="block text-xs font-semibold text-slate-300">部署后的网页地址（如 GitHub Pages 链接）</label>
+        <input id="deployUrlInput" type="url" placeholder="https://你的用户名.github.io/仓库名/"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-cyan-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+        <div class="flex items-center gap-2 pt-1">
+          <button id="downloadQrBtn" class="flex-1 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-semibold hover:bg-cyan-500/30 transition">下载二维码图片</button>
+          <button id="copyUrlBtn" class="flex-1 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold hover:text-white transition">复制扫码链接</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toastText" class="px-4 py-2 rounded-xl bg-slate-900/95 border border-cyan-400/50 text-xs sm:text-sm text-white shadow-2xl">提示</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'eie_danmaku_state_v1';
+      const CHANNEL_NAME = 'eie_welcome_danmaku_sync';
+
+      const DEMO_POOL = [
+        { sender: '林宇轩 · 电信2601', text: '电子信息工程学院迎新晚会太燃了！🔥', size: 32, color: '#fbbf24' },
+        { sender: '陈思琪 · 通信2602', text: '学长学姐的街舞帅炸了！！✨', size: 28, color: '#22d3ee' },
+        { sender: '王浩然 · 自动化2601', text: '2026级新生前来报到，祝晚会圆满成功🎉', size: 26, color: '#4ade80' },
+        { sender: '周晓彤 · 微电子2603', text: '主持人颜值好高，表白台上的吉他手🎸', size: 30, color: '#f472b6' },
+        { sender: '张子豪 · 电信2501', text: '欢迎各位学弟学妹加入电信大家庭！👏', size: 28, color: '#ffffff' },
+        { sender: '李梦瑶 · 人工智能2601', text: '灯光音效绝了，今天晚上开心到飞起！', size: 24, color: '#c084fc' }
+      ];
+
+      let state = loadState();
+      let currentTab = 'screen';
+      let isPaused = false;
+      let demoEnabled = true;
+      let sidebarVisible = true;
+      let searchKeyword = '';
+      let selectedSize = 28;
+      let selectedColor = '#ffffff';
+      let activeBullets = []; // { el, id, sender, text, size, color, x, speed, width }
+      let rafId = null;
+      let lastFrameTime = 0;
+      let demoTimer = null;
+      let demoIndex = 0;
+      let toastTimer = null;
+      let laneLastUsed = [0, 0, 0, 0, 0, 0, 0, 0];
+      let channel = null;
+
+      try {
+        if ('BroadcastChannel' in window) {
+          channel = new BroadcastChannel(CHANNEL_NAME);
+          channel.onmessage = (ev) => {
+            if (ev.data && ev.data.type === 'NEW_DANMAKU' && ev.data.item) {
+              receiveDanmaku(ev.data.item, false);
+            }
+          };
+        }
+      } catch (e) {
+        channel = null;
+      }
+
+      // ==================== STORAGE ====================
+      function loadState() {
+        const def = {
+          customUrl: '',
+          savedName: '',
+          messages: []
+        };
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return Object.assign(def, parsed, {
+              messages: Array.isArray(parsed.messages) ? parsed.messages.slice(0, 120) : []
+            });
+          }
+        } catch (e) {}
+        return def;
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            customUrl: state.customUrl,
+            savedName: state.savedName,
+            messages: state.messages.slice(0, 120)
+          }));
+        } catch (e) {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100', 'translate-y-0');
+          el.classList.add('opacity-0', 'translate-y-2');
+        }, 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function nowTimeStr() {
+        const d = new Date();
+        return [d.getHours(), d.getMinutes(), d.getSeconds()]
+          .map(n => String(n).padStart(2, '0')).join(':');
+      }
+
+      // ==================== QR CODE ====================
+      function getSendUrl() {
+        const custom = (state.customUrl || '').trim();
+        if (custom) return custom.split('#')[0] + '#send';
+        const loc = window.location.href || '';
+        if (loc.startsWith('http://') || loc.startsWith('https://')) {
+          return loc.split('#')[0] + '#send';
+        }
+        return 'https://eie-welcome.github.io/danmaku/#send';
+      }
+
+      // Built-in ISO/IEC 18004 QR Code Generator (Byte mode, ECC-M, Versions 1-10, zero CDN dependency)
+      function makeQR(text) {
+        const bytes = Array.from(new TextEncoder().encode(text));
+        const VINFO = [
+          null,
+          [26, 10, 1, 16, 0, 0],
+          [44, 16, 1, 28, 0, 0],
+          [70, 26, 1, 44, 0, 0],
+          [100, 18, 2, 32, 0, 0],
+          [134, 24, 2, 43, 0, 0],
+          [172, 16, 4, 27, 0, 0],
+          [196, 18, 4, 31, 0, 0],
+          [242, 22, 2, 38, 2, 39],
+          [292, 22, 3, 36, 2, 37],
+          [346, 26, 4, 43, 1, 44]
+        ];
+        const ALIGN = [
+          null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+          [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]
+        ];
+        let ver = 1;
+        for (; ver <= 10; ver++) {
+          const info = VINFO[ver];
+          const dataCap = info[2] * info[3] + info[4] * info[5];
+          const headerBits = 4 + (ver <= 9 ? 8 : 16);
+          if (Math.ceil((headerBits + bytes.length * 8) / 8) <= dataCap) break;
+        }
+        if (ver > 10) ver = 10;
+        const info = VINFO[ver];
+        const dataCap = info[2] * info[3] + info[4] * info[5];
+
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+        };
+        pushBits(4, 4);
+        pushBits(bytes.length, ver <= 9 ? 8 : 16);
+        for (const b of bytes) pushBits(b, 8);
+        const maxBits = dataCap * 8;
+        for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+        const dataCW = [];
+        for (let i = 0; i < bits.length && dataCW.length < dataCap; i += 8) {
+          let v = 0;
+          for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+          dataCW.push(v);
+        }
+        const pads = [0xec, 0x11];
+        let pi = 0;
+        while (dataCW.length < dataCap) dataCW.push(pads[pi++ & 1]);
+
+        const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x; LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+        const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+
+        function rsGenPoly(deg) {
+          let poly = [1];
+          for (let i = 0; i < deg; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            const factor = EXP[i];
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], factor);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsEncode(data, ecLen) {
+          const gen = rsGenPoly(ecLen);
+          const rem = new Uint8Array(ecLen);
+          for (const b of data) {
+            const factor = b ^ rem[0];
+            for (let i = 0; i < ecLen - 1; i++) rem[i] = rem[i + 1];
+            rem[ecLen - 1] = 0;
+            if (factor !== 0) {
+              for (let i = 0; i < ecLen; i++) rem[i] ^= gfMul(gen[i + 1], factor);
+            }
+          }
+          return Array.from(rem);
+        }
+
+        const ecLen = info[1];
+        const blocks = [];
+        let offset = 0;
+        for (let i = 0; i < info[2]; i++) {
+          const d = dataCW.slice(offset, offset + info[3]);
+          offset += info[3];
+          blocks.push({ d, e: rsEncode(d, ecLen) });
+        }
+        for (let i = 0; i < info[4]; i++) {
+          const d = dataCW.slice(offset, offset + info[5]);
+          offset += info[5];
+          blocks.push({ d, e: rsEncode(d, ecLen) });
+        }
+
+        const finalCW = [];
+        const maxD = Math.max(info[3], info[5]);
+        for (let i = 0; i < maxD; i++) {
+          for (const blk of blocks) if (i < blk.d.length) finalCW.push(blk.d[i]);
+        }
+        for (let i = 0; i < ecLen; i++) {
+          for (const blk of blocks) finalCW.push(blk.e[i]);
+        }
+
+        const sz = ver * 4 + 17;
+        const mat = Array.from({ length: sz }, () => new Int8Array(sz));
+        const isFunc = Array.from({ length: sz }, () => new Uint8Array(sz));
+
+        function setFunc(r, c, dark) {
+          if (r < 0 || r >= sz || c < 0 || c >= sz) return;
+          mat[r][c] = dark ? 1 : -1;
+          isFunc[r][c] = 1;
+        }
+
+        function drawFinder(r0, c0) {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = r0 + dr, c = c0 + dc;
+              if (r < 0 || r >= sz || c < 0 || c >= sz) continue;
+              const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              const dark = inOuter && (
+                dr === 0 || dr === 6 || dc === 0 || dc === 6 ||
+                (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)
+              );
+              setFunc(r, c, dark);
+            }
+          }
+        }
+        drawFinder(0, 0);
+        drawFinder(0, sz - 7);
+        drawFinder(sz - 7, 0);
+
+        const pos = ALIGN[ver];
+        for (const r0 of pos) {
+          for (const c0 of pos) {
+            if (isFunc[r0][c0]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                setFunc(r0 + dr, c0 + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+              }
+            }
+          }
+        }
+
+        for (let i = 8; i < sz - 8; i++) {
+          if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0);
+          if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0);
+        }
+
+        for (let i = 0; i <= 8; i++) {
+          if (i !== 6) {
+            if (!isFunc[8][i]) setFunc(8, i, false);
+            if (!isFunc[i][8]) setFunc(i, 8, false);
+          }
+        }
+        for (let i = sz - 8; i < sz; i++) {
+          setFunc(8, i, false);
+          setFunc(i, 8, false);
+        }
+        setFunc(sz - 8, 8, true);
+
+        if (ver >= 7) {
+          let rem = ver;
+          for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+          const vbits = (ver << 12) | rem;
+          for (let i = 0; i < 18; i++) {
+            const dark = ((vbits >>> i) & 1) === 1;
+            const a = sz - 11 + (i % 3);
+            const b = Math.floor(i / 3);
+            setFunc(a, b, dark);
+            setFunc(b, a, dark);
+          }
+        }
+
+        const allBits = [];
+        for (const cw of finalCW) {
+          for (let i = 7; i >= 0; i--) allBits.push((cw >>> i) & 1);
+        }
+        let bi = 0;
+        for (let right = sz - 1; right >= 1; right -= 2) {
+          if (right === 6) right = 5;
+          const upward = (((sz - 1 - right) / 2) & 1) === 0;
+          for (let step = 0; step < sz; step++) {
+            const r = upward ? (sz - 1 - step) : step;
+            for (let j = 0; j < 2; j++) {
+              const c = right - j;
+              if (!isFunc[r][c]) {
+                const bit = bi < allBits.length ? allBits[bi++] : 0;
+                mat[r][c] = bit ? 1 : -1;
+              }
+            }
+          }
+        }
+
+        for (let r = 0; r < sz; r++) {
+          for (let c = 0; c < sz; c++) {
+            if (!isFunc[r][c] && ((r + c) % 2 === 0)) mat[r][c] = -mat[r][c];
+          }
+        }
+        const fmtBits = 0x5412; // ECC-M (00) + Mask 0 (000)
+        for (let i = 0; i <= 5; i++) setFunc(8, i, ((fmtBits >>> (14 - i)) & 1) === 1);
+        setFunc(8, 7, ((fmtBits >>> 8) & 1) === 1);
+        setFunc(8, 8, ((fmtBits >>> 7) & 1) === 1);
+        setFunc(7, 8, ((fmtBits >>> 6) & 1) === 1);
+        for (let i = 9; i < 15; i++) setFunc(14 - i, 8, ((fmtBits >>> (14 - i)) & 1) === 1);
+        for (let i = 0; i < 8; i++) setFunc(8, sz - 1 - i, ((fmtBits >>> i) & 1) === 1);
+        for (let i = 8; i < 15; i++) setFunc(sz - 15 + i, 8, ((fmtBits >>> i) & 1) === 1);
+        setFunc(sz - 8, 8, true);
+
+        return { size: sz, isDark: (r, c) => mat[r][c] === 1 };
+      }
+
+      function drawQr(canvas, text, size) {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = size;
+        canvas.height = size;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+
+        try {
+          const qr = makeQR(encodeURI(text));
+          const count = qr.size;
+          const quiet = Math.max(6, Math.floor(size * 0.08));
+          const cell = (size - quiet * 2) / count;
+          ctx.fillStyle = '#060a17';
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                ctx.fillRect(quiet + c * cell, quiet + r * cell, Math.ceil(cell), Math.ceil(cell));
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      function refreshAllQr() {
+        const url = getSendUrl();
+        drawQr(document.getElementById('cornerQrCanvas'), url, 84);
+        drawQr(document.getElementById('modalQrCanvas'), url, 220);
+      }
+
+      // ==================== DANMAKU ENGINE ====================
+      function pickLane(stageHeight, itemHeight) {
+        const usableH = Math.max(200, stageHeight - 90);
+        const laneCount = Math.max(4, Math.min(8, Math.floor(usableH / Math.max(48, itemHeight + 12))));
+        const now = performance.now();
+        let bestLane = 0;
+        let oldest = Infinity;
+        for (let i = 0; i < laneCount; i++) {
+          if ((laneLastUsed[i] || 0) < oldest) {
+            oldest = laneLastUsed[i] || 0;
+            bestLane = i;
+          }
+        }
+        laneLastUsed[bestLane] = now;
+        const laneH = usableH / laneCount;
+        return Math.floor(14 + bestLane * laneH);
+      }
+
+      function spawnBullet(msg) {
+        const stage = document.getElementById('danmakuStage');
+        if (!stage) return;
+
+        const el = document.createElement('div');
+        el.className = 'danmaku-item';
+        el.dataset.msgId = msg.id;
+        el.dataset.sender = msg.sender.toLowerCase();
+
+        el.innerHTML = `
+          <span class="danmaku-sender-badge">${escapeHtml(msg.sender)}</span>
+          <span class="danmaku-text" style="font-size:${msg.size}px; color:${escapeHtml(msg.color)};">${escapeHtml(msg.text)}</span>
+        `;
+
+        el.addEventListener('click', () => openSpotlight(msg));
+        stage.appendChild(el);
+
+        const rect = el.getBoundingClientRect();
+        const stageRect = stage.getBoundingClientRect();
+        const top = pickLane(stageRect.height || 500, rect.height || 44);
+        el.style.top = top + 'px';
+
+        const startX = stageRect.width || 800;
+        const speed = 105 + Math.random() * 45 + (msg.size > 34 ? 12 : 0);
+
+        const bullet = {
+          el,
+          id: msg.id,
+          sender: msg.sender,
+          senderLower: msg.sender.toLowerCase(),
+          x: startX + 10,
+          width: rect.width || 240,
+          speed
+        };
+        applySearchHighlightToBullet(bullet);
+        el.style.transform = `translate3d(${bullet.x}px, 0, 0)`;
+        el.style.left = '0px';
+        activeBullets.push(bullet);
+      }
+
+      function applySearchHighlightToBullet(b) {
+        const kw = searchKeyword.trim().toLowerCase();
+        if (!kw) {
+          b.el.classList.remove('danmaku-match', 'danmaku-dim');
+        } else if (b.senderLower.includes(kw)) {
+          b.el.classList.add('danmaku-match');
+          b.el.classList.remove('danmaku-dim');
+        } else {
+          b.el.classList.remove('danmaku-match');
+          b.el.classList.add('danmaku-dim');
+        }
+      }
+
+      function updateSearchHighlights() {
+        activeBullets.forEach(applySearchHighlightToBullet);
+        renderSenderSidebar();
+      }
+
+      function tickDanmaku(now) {
+        if (!lastFrameTime) lastFrameTime = now;
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        if (!isPaused && currentTab === 'screen') {
+          for (let i = activeBullets.length - 1; i >= 0; i--) {
+            const b = activeBullets[i];
+            b.x -= b.speed * dt;
+            if (b.x + b.width < -40) {
+              b.el.remove();
+              activeBullets.splice(i, 1);
+            } else {
+              b.el.style.transform = `translate3d(${b.x}px, 0, 0)`;
+            }
+          }
+        }
+        rafId = requestAnimationFrame(tickDanmaku);
+      }
+
+      function receiveDanmaku(item, broadcast = true) {
+        // Avoid duplicates
+        if (state.messages.some(m => m.id === item.id)) return;
+        state.messages.unshift(item);
+        if (state.messages.length > 120) state.messages.pop();
+        saveState();
+
+        if (currentTab === 'screen') {
+          spawnBullet(item);
+        }
+        renderSenderSidebar();
+        renderMobileHistory();
+
+        if (broadcast && channel) {
+          try {
+            channel.postMessage({ type: 'NEW_DANMAKU', item });
+          } catch (e) {}
+        }
+      }
+
+      function sendDanmaku({ sender, text, size, color }) {
+        const cleanSender = (sender || '').trim();
+        const cleanText = (text || '').trim();
+        if (!cleanSender) {
+          showToast('请先填写你的名字');
+          return false;
+        }
+        if (!cleanText) {
+          showToast('请输入弹幕内容');
+          return false;
+        }
+        state.savedName = cleanSender;
+        const item = {
+          id: 'dm_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+          sender: cleanSender,
+          text: cleanText,
+          size: Number(size) || 28,
+          color: color || '#ffffff',
+          time: nowTimeStr()
+        };
+        receiveDanmaku(item, true);
+        return true;
+      }
+
+      // ==================== SIDEBAR & FAST NAME FINDER ====================
+      function renderSenderSidebar() {
+        const kw = searchKeyword.trim().toLowerCase();
+        const filtered = state.messages.filter(m =>
+          !kw || m.sender.toLowerCase().includes(kw) || m.text.toLowerCase().includes(kw)
+        );
+
+        document.getElementById('totalMsgCount').textContent = `${state.messages.length} 条`;
+
+        const matchBadge = document.getElementById('searchMatchBadge');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        if (kw) {
+          matchBadge.textContent = `找到 ${filtered.length} 条`;
+          matchBadge.classList.remove('hidden');
+          clearBtn.classList.remove('hidden');
+        } else {
+          matchBadge.classList.add('hidden');
+          clearBtn.classList.add('hidden');
+        }
+
+        // Unique recent senders chips
+        const seen = new Set();
+        const uniqueSenders = [];
+        for (const m of state.messages) {
+          if (!seen.has(m.sender)) {
+            seen.add(m.sender);
+            uniqueSenders.push(m.sender);
+            if (uniqueSenders.length >= 16) break;
+          }
+        }
+
+        const chipsEl = document.getElementById('senderChips');
+        if (uniqueSenders.length === 0) {
+          chipsEl.innerHTML = `<span class="text-[11px] text-slate-500">等待第一位同学发言...</span>`;
+        } else {
+          chipsEl.innerHTML = uniqueSenders.map(name => {
+            const active = kw && name.toLowerCase() === kw;
+            return `
+              <button type="button" data-pick-sender="${escapeHtml(name)}"
+                class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                  active
+                    ? 'bg-amber-400 text-slate-950 border-amber-300'
+                    : 'bg-slate-900/90 text-cyan-200 border-slate-700 hover:border-cyan-400'
+                }">
+                ${escapeHtml(name)}
+              </button>
+            `;
+          }).join('');
+        }
+
+        // History cards
+        const listEl = document.getElementById('screenHistoryList');
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">没有找到匹配的发言人或弹幕</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.slice(0, 50).map(m => {
+          const isMatch = kw && m.sender.toLowerCase().includes(kw);
+          return `
+            <div data-focus-id="${m.id}" class="p-2.5 rounded-2xl cursor-pointer transition border ${
+              isMatch
+                ? 'bg-amber-500/15 border-amber-400/70'
+                : 'bg-slate-950/70 border-slate-800 hover:border-cyan-400/50'
+            }">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  isMatch ? 'bg-amber-400 text-slate-950' : 'bg-cyan-500/20 text-cyan-300'
+                }">${escapeHtml(m.sender)}</span>
+                <span class="text-[10px] text-slate-500">${escapeHtml(m.time)}</span>
+              </div>
+              <div class="text-xs font-semibold break-words" style="color:${escapeHtml(m.color)};">${escapeHtml(m.text)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ==================== SPOTLIGHT ====================
+      let spotlightMsg = null;
+      function openSpotlight(msg) {
+        spotlightMsg = msg;
+        document.getElementById('spotlightSender').textContent = msg.sender;
+        const contentEl = document.getElementById('spotlightContent');
+        contentEl.textContent = msg.text;
+        contentEl.style.color = msg.color;
+        contentEl.style.fontSize = Math.min(44, Math.max(24, msg.size + 4)) + 'px';
+        document.getElementById('spotlightTime').textContent = msg.time;
+        document.getElementById('spotlightCard').classList.remove('hidden');
+      }
+
+      function closeSpotlight() {
+        document.getElementById('spotlightCard').classList.add('hidden');
+        spotlightMsg = null;
+      }
+
+      // ==================== MOBILE VIEW ====================
+      function updateMobilePreview() {
+        const name = (document.getElementById('mobileName').value || '').trim() || '你的名字';
+        const text = (document.getElementById('mobileText').value || '').trim() || '迎新晚会冲冲冲！';
+        document.getElementById('previewBadge').textContent = name;
+        const prev = document.getElementById('previewText');
+        prev.textContent = text;
+        prev.style.fontSize = selectedSize + 'px';
+        prev.style.color = selectedColor;
+        document.getElementById('charCount').textContent = `${document.getElementById('mobileText').value.length} / 40`;
+      }
+
+      function renderMobileHistory() {
+        const myName = (state.savedName || '').trim();
+        const mine = myName ? state.messages.filter(m => m.sender === myName).slice(0, 6) : state.messages.slice(0, 4);
+        const box = document.getElementById('mobileSentList');
+        if (mine.length === 0) {
+          box.innerHTML = `<div class="text-center py-2 text-slate-500">还没有发送弹幕哦</div>`;
+          return;
+        }
+        box.innerHTML = mine.map(m => `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/75 border border-slate-800">
+            <span class="truncate font-semibold" style="color:${escapeHtml(m.color)};">${escapeHtml(m.text)}</span>
+            <span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(m.time)}</span>
+          </div>
+        `).join('');
+      }
+
+      // ==================== TAB SWITCHING ====================
+      function switchTab(tab) {
+        currentTab = tab;
+        document.getElementById('view-screen').classList.toggle('hidden', tab !== 'screen');
+        document.getElementById('view-send').classList.toggle('hidden', tab !== 'send');
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('tab-active', btn.dataset.tab === tab);
+        });
+        if (tab === 'screen') {
+          refreshAllQr();
+          renderSenderSidebar();
+        } else {
+          updateMobilePreview();
+          renderMobileHistory();
+        }
+      }
+
+      // ==================== DEMO LOOP ====================
+      function startDemoLoop() {
+        clearInterval(demoTimer);
+        demoTimer = setInterval(() => {
+          if (!demoEnabled || isPaused || currentTab !== 'screen') return;
+          const sample = DEMO_POOL[demoIndex % DEMO_POOL.length];
+          demoIndex++;
+          const item = {
+            id: 'demo_' + Date.now() + '_' + demoIndex,
+            sender: sample.sender,
+            text: sample.text,
+            size: sample.size,
+            color: sample.color,
+            time: nowTimeStr()
+          };
+          receiveDanmaku(item, false);
+        }, 2800);
+      }
+
+      // ==================== EVENTS ====================
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (window.location.hash === '#send' && btn.dataset.tab === 'screen') {
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+            switchTab(btn.dataset.tab);
+          });
+        });
+
+        // Fast name search on big screen
+        const searchInput = document.getElementById('screenSearchInput');
+        searchInput.addEventListener('input', (e) => {
+          searchKeyword = e.target.value;
+          updateSearchHighlights();
+        });
+        document.getElementById('clearSearchBtn').addEventListener('click', () => {
+          searchKeyword = '';
+          searchInput.value = '';
+          updateSearchHighlights();
+        });
+
+        // Click sender chip to filter immediately
+        document.getElementById('senderChips').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pick-sender]');
+          if (!btn) return;
+          const name = btn.dataset.pickSender;
+          if (searchKeyword.trim().toLowerCase() === name.toLowerCase()) {
+            searchKeyword = '';
+            searchInput.value = '';
+          } else {
+            searchKeyword = name;
+            searchInput.value = name;
+          }
+          updateSearchHighlights();
+        });
+
+        // Click history card to spotlight on big screen
+        document.getElementById('screenHistoryList').addEventListener('click', (e) => {
+          const card = e.target.closest('[data-focus-id]');
+          if (!card) return;
+          const msg = state.messages.find(m => m.id === card.dataset.focusId);
+          if (msg) openSpotlight(msg);
+        });
+
+        // Spotlight buttons
+        document.getElementById('closeSpotlightBtn').addEventListener('click', closeSpotlight);
+        document.getElementById('replaySpotlightBtn').addEventListener('click', () => {
+          if (spotlightMsg) {
+            const copy = Object.assign({}, spotlightMsg);
+            closeSpotlight();
+            spawnBullet(copy);
+          }
+        });
+
+        // Screen controls
+        document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+          sidebarVisible = !sidebarVisible;
+          document.getElementById('senderSidebar').classList.toggle('hidden', !sidebarVisible);
+          const stageCol = document.getElementById('stageCol');
+          stageCol.classList.toggle('lg:col-span-8', sidebarVisible);
+          stageCol.classList.toggle('lg:col-span-12', !sidebarVisible);
+          document.getElementById('appMain').classList.toggle('stage-fullscreen', !sidebarVisible);
+          document.getElementById('toggleSidebarText').textContent = sidebarVisible ? '隐藏名单栏' : '显示名单栏';
+        });
+
+        document.getElementById('togglePauseBtn').addEventListener('click', () => {
+          isPaused = !isPaused;
+          document.getElementById('pauseText').textContent = isPaused ? '继续' : '暂停';
+          const btn = document.getElementById('togglePauseBtn');
+          btn.querySelector('i')?.setAttribute('data-lucide', isPaused ? 'play' : 'pause');
+          if (window.lucide) window.lucide.createIcons();
+        });
+
+        document.getElementById('toggleDemoBtn').addEventListener('click', () => {
+          demoEnabled = !demoEnabled;
+          document.getElementById('demoText').textContent = demoEnabled ? '演示弹幕：开' : '演示弹幕：关';
+          showToast(demoEnabled ? '已开启演示弹幕' : '已关闭演示弹幕（仅显示真实发送）');
+        });
+
+        document.getElementById('clearStageBtn').addEventListener('click', () => {
+          activeBullets.forEach(b => b.el.remove());
+          activeBullets = [];
+          showToast('大屏弹幕已清空');
+        });
+
+        // Quick send bar on big screen
+        function handleQuickSend() {
+          const nameEl = document.getElementById('quickName');
+          const textEl = document.getElementById('quickText');
+          if (sendDanmaku({ sender: nameEl.value, text: textEl.value, size: selectedSize, color: selectedColor })) {
+            textEl.value = '';
+            showToast('弹幕已上墙');
+          }
+        }
+        document.getElementById('quickSendBtn').addEventListener('click', handleQuickSend);
+        document.getElementById('quickText').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') handleQuickSend();
+        });
+
+        // Mobile view controls
+        document.getElementById('mobileName').addEventListener('input', updateMobilePreview);
+        document.getElementById('mobileText').addEventListener('input', updateMobilePreview);
+
+        document.querySelectorAll('.quick-phrase').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('mobileText').value = btn.dataset.phrase;
+            updateMobilePreview();
+          });
+        });
+
+        document.querySelectorAll('.size-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedSize = Number(btn.dataset.size) || 28;
+            document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('size-btn-active'));
+            btn.classList.add('size-btn-active');
+            updateMobilePreview();
+          });
+        });
+
+        document.querySelectorAll('.color-dot').forEach(dot => {
+          dot.addEventListener('click', () => {
+            selectedColor = dot.dataset.color;
+            document.getElementById('customColorInput').value = selectedColor;
+            document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('color-dot-active'));
+            dot.classList.add('color-dot-active');
+            updateMobilePreview();
+          });
+        });
+
+        document.getElementById('customColorInput').addEventListener('input', (e) => {
+          selectedColor = e.target.value;
+          document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('color-dot-active'));
+          updateMobilePreview();
+        });
+
+        document.getElementById('mobileSendBtn').addEventListener('click', () => {
+          const nameEl = document.getElementById('mobileName');
+          const textEl = document.getElementById('mobileText');
+          if (sendDanmaku({ sender: nameEl.value, text: textEl.value, size: selectedSize, color: selectedColor })) {
+            textEl.value = '';
+            updateMobilePreview();
+            showToast('发送成功！快抬头看大屏吧');
+          }
+        });
+
+        document.getElementById('goScreenFromMobileBtn').addEventListener('click', () => switchTab('screen'));
+
+        // QR Modal
+        function openQrModal() {
+          const input = document.getElementById('deployUrlInput');
+          input.value = state.customUrl || (window.location.href.startsWith('http') ? window.location.href.split('#')[0] : '');
+          refreshAllQr();
+          const modal = document.getElementById('qrModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+        function closeQrModal() {
+          const modal = document.getElementById('qrModal');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+        document.getElementById('openQrModalBtn').addEventListener('click', openQrModal);
+        document.getElementById('cornerQrBtn').addEventListener('click', openQrModal);
+        document.getElementById('closeQrModalBtn').addEventListener('click', closeQrModal);
+        document.getElementById('qrModal').addEventListener('click', (e) => {
+          if (e.target.id === 'qrModal') closeQrModal();
+        });
+
+        document.getElementById('deployUrlInput').addEventListener('input', (e) => {
+          state.customUrl = e.target.value.trim();
+          saveState();
+          refreshAllQr();
+        });
+
+        document.getElementById('downloadQrBtn').addEventListener('click', () => {
+          const c = document.createElement('canvas');
+          drawQr(c, getSendUrl(), 480);
+          const a = document.createElement('a');
+          a.download = '电子信息工程学院_扫码发弹幕二维码.png';
+          a.href = c.toDataURL('image/png');
+          a.click();
+          showToast('二维码图片已下载');
+        });
+
+        document.getElementById('copyUrlBtn').addEventListener('click', () => {
+          const url = getSendUrl();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(() => showToast('扫码链接已复制')).catch(() => fallbackCopy(url));
+          } else {
+            fallbackCopy(url);
+          }
+        });
+
+        // Cross-tab storage fallback
+        window.addEventListener('storage', (e) => {
+          if (e.key === STORAGE_KEY && e.newValue) {
+            try {
+              const latest = JSON.parse(e.newValue);
+              if (Array.isArray(latest.messages) && latest.messages[0]) {
+                receiveDanmaku(latest.messages[0], false);
+              }
+            } catch (err) {}
+          }
+        });
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('扫码链接已复制');
+        } catch (e) {
+          showToast('复制失败，请手动复制输入框内容');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // ==================== INIT ====================
+      function init() {
+        bindEvents();
+        if (window.lucide) window.lucide.createIcons();
+
+        if (state.savedName) {
+          document.getElementById('mobileName').value = state.savedName;
+        }
+
+        // Seed 3 initial bullets so stage is immediately lively
+        if (state.messages.length === 0) {
+          DEMO_POOL.slice(0, 3).forEach((s, idx) => {
+            const item = {
+              id: 'init_' + idx,
+              sender: s.sender,
+              text: s.text,
+              size: s.size,
+              color: s.color,
+              time: nowTimeStr()
+            };
+            state.messages.push(item);
+          });
+        }
+
+        const startOnMobile = window.location.hash === '#send';
+        switchTab(startOnMobile ? 'send' : 'screen');
+
+        if (!startOnMobile) {
+          state.messages.slice(0, 3).forEach((m, i) => {
+            setTimeout(() => spawnBullet(m), i * 550);
+          });
+        }
+
+        refreshAllQr();
+        startDemoLoop();
+        rafId = requestAnimationFrame(tickDanmaku);
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
